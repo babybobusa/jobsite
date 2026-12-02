@@ -1,0 +1,57 @@
+export type JobStatus = "active" | "on_hold" | "done"
+export type Priority = "low" | "medium" | "high"
+
+export interface Note {
+  id: string
+  text: string
+  createdAt: string
+}
+
+export interface TodoItem {
+  id: string
+  title: string
+  done: boolean
+  notes: Note[]
+  dueDate: string | null
+  priority: Priority | null
+  assignee: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface TodoList {
+  id: string
+  name: string
+  items: TodoItem[]
+}
+
+export interface Job {
+  id: string
+  name: string
+  address: string
+  client: string
+  status: JobStatus
+  lists: TodoList[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AppData {
+  version: 1
+  jobs: Job[]
+}
+
+export interface JobInput {
+  name: string
+  address: string
+  client: string
+  status: JobStatus
+}
+
+export interface ItemPatch {
+  title?: string
+  done?: boolean
+  dueDate?: string | null
+  priority?: Priority | null
+  assignee?: string
+}

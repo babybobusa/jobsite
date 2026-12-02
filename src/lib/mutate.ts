@@ -1,0 +1,263 @@
+import type { AppData, ItemPatch, Job, JobInput, TodoItem, TodoList } from "@/lib/types"
+
+function stamp(now?: string): string {
+  return now ?? new Date().toISOString()
+}
+
+function touch(job: Job, now: string): Job {
+  return { ...job, updatedAt: now }
+}
+
+function moveItemInArray<T>(items: T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction
+  if (index < 0 || target < 0 || target >= items.length) return items
+  const copy = items.slice()
+  const [item] = copy.splice(index, 1)
+  copy.splice(target, 0, item as T)
+  return copy
+}
+
+function withJob(data: AppData, jobId: string, update: (job: Job) => Job): AppData {
+  let changed = false
+  const jobs = data.jobs.map((job) => {
+    if (job.id !== jobId) return job
+    const next = update(job)
+    if (next !== job) changed = true
+    return next
+  })
+  return changed ? { ...data, jobs } : data
+}
+
+function withList(job: Job, listId: string, update: (list: TodoList) => TodoList): Job {
+  let changed = false
+  const lists = job.lists.map((list) => {
+    if (list.id !== listId) return list
+    const next = update(list)
+    if (next !== list) changed = true
+    return next
+  })
+  return changed ? { ...job, lists } : job
+}
+
+export function addJob(data: AppData, input: JobInput, now = stamp()): { data: AppData; id: string } {
+  const name = input.name.trim() || input.address.trim()
+  const id = crypto.randomUUID()
+  const job: Job = {
+    id,
+    name,
+    address: input.address.trim(),
+    client: input.client.trim(),
+    status: input.status,
+    lists: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+  return { data: { ...data, jobs: [job, ...data.jobs] }, id }
+}
+
+export function updateJob(data: AppData, jobId: string, input: JobInput, now = stamp()): AppData {
+  const name = input.name.trim() || input.address.trim()
+  if (!name) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      {
+        ...job,
+        name,
+        address: input.address.trim(),
+        client: input.client.trim(),
+        status: input.status,
+      },
+      now,
+    ),
+  )
+}
+
+export function deleteJob(data: AppData, jobId: string): AppData {
+  const jobs = data.jobs.filter((job) => job.id !== jobId)
+  return jobs.length === data.jobs.length ? data : { ...data, jobs }
+}
+
+export function addList(data: AppData, jobId: string, name: string, now = stamp()): AppData {
+  const trimmed = name.trim()
+  if (!trimmed) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      {
+        ...job,
+        lists: [...job.lists, { id: crypto.randomUUID(), name: trimmed, items: [] }],
+      },
+      now,
+    ),
+  )
+}
+
+export function renameList(data: AppData, jobId: string, listId: string, name: string, now = stamp()): AppData {
+  const trimmed = name.trim()
+  if (!trimmed) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => (list.name === trimmed ? list : { ...list, name: trimmed })),
+      now,
+    ),
+  )
+}
+
+export function deleteList(data: AppData, jobId: string, listId: string, now = stamp()): AppData {
+  return withJob(data, jobId, (job) => {
+    const lists = job.lists.filter((list) => list.id !== listId)
+    return lists.length === job.lists.length ? job : touch({ ...job, lists }, now)
+  })
+}
+
+export function moveList(data: AppData, jobId: string, listId: string, direction: -1 | 1, now = stamp()): AppData {
+  return withJob(data, jobId, (job) => {
+    const index = job.lists.findIndex((list) => list.id === listId)
+    const lists = moveItemInArray(job.lists, index, direction)
+    return lists === job.lists ? job : touch({ ...job, lists }, now)
+  })
+}
+
+export function addItem(data: AppData, jobId: string, listId: string, title: string, now = stamp()): AppData {
+  const trimmed = title.trim()
+  if (!trimmed) return data
+  const item: TodoItem = {
+    id: crypto.randomUUID(),
+    title: trimmed,
+    done: false,
+    notes: [],
+    dueDate: null,
+    priority: null,
+    assignee: "",
+    createdAt: now,
+    updatedAt: now,
+  }
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({ ...list, items: [...list.items, item] })),
+      now,
+    ),
+  )
+}
+
+export function updateItem(
+  data: AppData,
+  jobId: string,
+  listId: string,
+  itemId: string,
+  patch: ItemPatch,
+  now = stamp(),
+): AppData {
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({
+        ...list,
+        items: list.items.map((item) => {
+          if (item.id !== itemId) return item
+          const title = patch.title === undefined ? item.title : patch.title.trim()
+          if (!title) return item
+          return {
+            ...item,
+            title,
+            done: patch.done ?? item.done,
+            dueDate: patch.dueDate === undefined ? item.dueDate : patch.dueDate,
+            priority: patch.priority === undefined ? item.priority : patch.priority,
+            assignee: patch.assignee === undefined ? item.assignee : patch.assignee.trim(),
+            updatedAt: now,
+          }
+        }),
+      })),
+      now,
+    ),
+  )
+}
+
+export function deleteItem(data: AppData, jobId: string, listId: string, itemId: string, now = stamp()): AppData {
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({
+        ...list,
+        items: list.items.filter((item) => item.id !== itemId),
+      })),
+      now,
+    ),
+  )
+}
+
+export function moveItem(
+  data: AppData,
+  jobId: string,
+  listId: string,
+  itemId: string,
+  direction: -1 | 1,
+  now = stamp(),
+): AppData {
+  return withJob(data, jobId, (job) => {
+    const list = job.lists.find((entry) => entry.id === listId)
+    if (!list) return job
+    const index = list.items.findIndex((item) => item.id === itemId)
+    const items = moveItemInArray(list.items, index, direction)
+    if (items === list.items) return job
+    return touch(
+      withList(job, listId, (current) => ({ ...current, items })),
+      now,
+    )
+  })
+}
+
+export function addNote(
+  data: AppData,
+  jobId: string,
+  listId: string,
+  itemId: string,
+  text: string,
+  now = stamp(),
+): AppData {
+  const trimmed = text.trim()
+  if (!trimmed) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({
+        ...list,
+        items: list.items.map((item) => {
+          if (item.id !== itemId) return item
+          return {
+            ...item,
+            updatedAt: now,
+            notes: [...item.notes, { id: crypto.randomUUID(), text: trimmed, createdAt: now }],
+          }
+        }),
+      })),
+      now,
+    ),
+  )
+}
+
+export function deleteNote(
+  data: AppData,
+  jobId: string,
+  listId: string,
+  itemId: string,
+  noteId: string,
+  now = stamp(),
+): AppData {
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({
+        ...list,
+        items: list.items.map((item) => {
+          if (item.id !== itemId) return item
+          return {
+            ...item,
+            updatedAt: now,
+            notes: item.notes.filter((note) => note.id !== noteId),
+          }
+        }),
+      })),
+      now,
+    ),
+  )
+}
+
+export function replaceAll(data: AppData): AppData {
+  return { version: 1, jobs: data.jobs }
+}

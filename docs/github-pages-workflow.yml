@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          # Relative asset URLs work on a project site (user.github.io/repo/)
+          # and anywhere else the files are hosted. Hash routes keep the
+          # document URL at that folder, so ./assets still resolve.
+          VITE_BASE: "./"
+          # 404.html keeps this many leading path segments, then puts the
+          # rest in the hash. Project sites need 1. A user/org site
+          # (*.github.io) or a custom domain at the site root needs 0.
+          VITE_PAGES_SEGMENTS: ${{ endsWith(github.event.repository.name, '.github.io') && '0' || '1' }}
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
