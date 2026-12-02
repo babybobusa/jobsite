@@ -162,7 +162,7 @@ function JobDetail({ jobId }: { jobId: string }) {
                 onClick={() => openAdd()}
                 className="col-span-2 h-11 rounded-xl bg-ink px-3 text-sm font-semibold text-cream active:bg-ink/90"
               >
-                Add job
+                Add item
               </button>
             </div>
           ) : null}
