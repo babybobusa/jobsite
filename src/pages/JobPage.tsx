@@ -141,28 +141,29 @@ function JobDetail({ jobId }: { jobId: string }) {
             <ProgressBar progress={progress} />
           </div>
           {job.lists.length > 0 ? (
-            <div className="mt-2 flex items-center gap-2">
-              <button
-                type="button"
-                aria-label="Add an item"
-                onClick={() => openAdd()}
-                className="inline-flex size-11 items-center justify-center rounded-xl bg-ink text-cream active:bg-ink/90"
-              >
-                <Plus className="size-5" strokeWidth={2.5} />
-              </button>
+            <div className="mt-2 grid grid-cols-3 gap-2">
               {showReorder ? (
                 <button
                   type="button"
                   aria-pressed={reorder}
                   onClick={() => setReorder((value) => !value)}
                   className={cn(
-                    "h-11 flex-1 rounded-xl px-3 text-sm font-semibold",
+                    "col-span-1 h-11 rounded-xl px-2 text-sm font-semibold",
                     reorder ? "bg-ink text-cream" : "bg-secondary text-foreground",
                   )}
                 >
                   {reorder ? "Done moving" : "Reorder"}
                 </button>
-              ) : null}
+              ) : (
+                <span className="col-span-1" />
+              )}
+              <button
+                type="button"
+                onClick={() => openAdd()}
+                className="col-span-2 h-11 rounded-xl bg-ink px-3 text-sm font-semibold text-cream active:bg-ink/90"
+              >
+                Add job
+              </button>
             </div>
           ) : null}
         </section>
