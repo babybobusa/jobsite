@@ -90,7 +90,7 @@ export function JobsPage() {
         }
       />
       <div className="border-b border-border bg-background/95 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
+        <div className="mx-auto w-full max-w-5xl space-y-2 px-3 py-2">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -98,7 +98,7 @@ export function JobsPage() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search name, address, or client"
               aria-label="Search jobs"
-              className="h-12 w-full rounded-xl border border-input bg-card pr-12 pl-11 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-11 w-full rounded-xl border border-input bg-card pr-11 pl-11 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             />
             {query ? (
               <button
@@ -122,7 +122,7 @@ export function JobsPage() {
                     aria-pressed={selected}
                     onClick={() => setPrefs((current) => ({ ...current, filter: filter.id }))}
                     className={cn(
-                      "h-12 shrink-0 rounded-full px-3.5 text-base font-semibold",
+                      "h-9 shrink-0 rounded-full px-3 text-sm font-semibold",
                       selected ? "bg-ink text-cream" : "bg-card text-foreground ring-1 ring-foreground/10",
                     )}
                   >
@@ -141,7 +141,7 @@ export function JobsPage() {
               id="job-sort"
               value={prefs.sort}
               onChange={(event) => setPrefs((current) => ({ ...current, sort: event.target.value as SortKey }))}
-              className="h-12 w-full shrink-0 rounded-xl border border-input bg-card px-3 text-base font-semibold sm:w-auto"
+              className="h-9 w-full shrink-0 rounded-xl border border-input bg-card px-3 text-sm font-semibold sm:w-auto"
             >
               {SORTS.map((sort) => (
                 <option key={sort.id} value={sort.id}>
@@ -153,7 +153,7 @@ export function JobsPage() {
         </div>
       </div>
       </div>
-      <PageMain wide>
+      <PageMain wide className="pt-2">
         {message ? (
           <div className="mb-4 flex items-start justify-between gap-3 rounded-2xl bg-ok-soft px-4 py-3 text-base text-ok" role="status">
             <p>{message}</p>
@@ -163,7 +163,7 @@ export function JobsPage() {
           </div>
         ) : null}
         <InstallHint />
-        <p className="mb-3 text-sm font-semibold text-muted-foreground">
+        <p className="mb-2 text-sm font-semibold text-muted-foreground">
           {filtering
             ? `Showing ${plural(visible.length, "job")}`
             : `${plural(jobs.length, "job")} · ${plural(openItems, "open item")}`}
@@ -186,7 +186,7 @@ export function JobsPage() {
             </button>
           </div>
         ) : (
-          <ul className="grid gap-3 lg:grid-cols-2">
+          <ul className="grid gap-2 lg:grid-cols-2">
             {visible.map((job) => (
               <JobCard key={job.id} job={job} />
             ))}
@@ -225,29 +225,29 @@ function JobCard({ job }: { job: Job }) {
         statusStripe(job.status),
       )}
     >
-      <Link to={`/jobs/${job.id}`} className="block px-4 py-4 active:bg-black/5">
-        <div className="flex items-start justify-between gap-3 pr-10">
-          <h2 className="text-xl leading-tight font-semibold tracking-tight">{job.name}</h2>
+      <Link to={`/jobs/${job.id}`} className="block px-3 py-2.5 active:bg-black/5">
+        <div className="flex items-start justify-between gap-2 pr-9">
+          <h2 className="text-lg leading-tight font-semibold tracking-tight">{job.name}</h2>
           <StatusPill status={job.status} />
         </div>
-        <p className="mt-2 flex items-start gap-1.5 text-base text-muted-foreground">
-          <MapPin className="mt-0.5 size-4 shrink-0" />
+        <p className="mt-1 flex items-start gap-1.5 text-sm text-muted-foreground">
+          <MapPin className="mt-0.5 size-3.5 shrink-0" />
           <span>{job.address || "No address yet"}</span>
         </p>
         {job.client ? (
-          <p className="mt-1 flex items-start gap-1.5 text-base">
-            <span className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p className="mt-0.5 flex items-start gap-1.5 text-sm">
+            <span className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
             <span>{job.client}</span>
           </p>
         ) : null}
-        <div className="mt-3">
+        <div className="mt-1.5">
           <ProgressBar progress={progress} />
         </div>
       </Link>
       <button
         type="button"
         aria-label={`Actions for ${job.name}`}
-        className="absolute top-2 right-1 inline-flex size-12 items-center justify-center rounded-2xl active:bg-black/5"
+        className="absolute top-0.5 right-0.5 inline-flex size-10 items-center justify-center rounded-xl active:bg-black/5"
         onClick={() => setMenuOpen(true)}
       >
         <EllipsisVertical className="size-5" />
@@ -319,7 +319,7 @@ function InstallHint() {
   if (dismissed || !promptEvent || isStandalone()) return null
 
   return (
-    <div className="mb-4 rounded-2xl bg-ink px-4 py-4 text-cream">
+    <div className="mb-3 rounded-2xl bg-ink px-3 py-3 text-cream">
       <p className="text-base font-semibold">Install Jobsite</p>
       <p className="mt-1 text-sm leading-relaxed text-cream/75">
         Add it to your home screen so it opens like an app and keeps working offline.

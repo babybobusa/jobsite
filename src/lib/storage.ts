@@ -11,12 +11,14 @@ export interface Prefs {
   sort: SortKey
   filter: FilterKey
   hideDone: boolean
+  lastListByJob: Record<string, string>
 }
 
 const DEFAULT_PREFS: Prefs = {
   sort: "updated",
   filter: "all",
   hideDone: false,
+  lastListByJob: {},
 }
 
 export function loadData(): AppData {
@@ -38,6 +40,16 @@ export function saveData(data: AppData): string | null {
   }
 }
 
+
+function readLastListByJob(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {}
+  const next: Record<string, string> = {}
+  for (const [jobId, listId] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof listId === "string" && listId) next[jobId] = listId
+  }
+  return next
+}
+
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(PREFS_KEY)
@@ -55,7 +67,7 @@ export function loadPrefs(): Prefs {
       parsed.filter === "active" || parsed.filter === "on_hold" || parsed.filter === "done" || parsed.filter === "all"
         ? parsed.filter
         : DEFAULT_PREFS.filter
-    return { sort, filter, hideDone: parsed.hideDone === true }
+    return { sort, filter, hideDone: parsed.hideDone === true, lastListByJob: readLastListByJob(parsed.lastListByJob) }
   } catch {
     return DEFAULT_PREFS
   }

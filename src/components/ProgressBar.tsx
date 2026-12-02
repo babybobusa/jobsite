@@ -8,14 +8,14 @@ export function ProgressBar({ progress }: { progress: Progress }) {
   const pct = Math.round((progress.done / progress.total) * 100)
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-semibold">
+      <div className="mb-1 flex items-baseline justify-between gap-3 text-xs font-semibold">
         <span>
           {progress.done}/{progress.total} done
         </span>
         <span className="text-muted-foreground">{progress.open === 0 ? "All done" : `${progress.open} open`}</span>
       </div>
       <div
-        className="h-2 overflow-hidden rounded-full bg-black/10"
+        className="h-1.5 overflow-hidden rounded-full bg-black/10"
         role="progressbar"
         aria-valuenow={progress.done}
         aria-valuemin={0}

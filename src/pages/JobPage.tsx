@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ChevronDown, ChevronUp, EllipsisVertical } from "lucide-react"
+import { ChevronDown, ChevronUp, EllipsisVertical, Plus } from "lucide-react"
 import { ActionSheet } from "@/components/ActionSheet"
 import { CheckToggle } from "@/components/CheckToggle"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
@@ -11,10 +11,11 @@ import { StatusPill } from "@/components/StatusPill"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { formatDue, plural, PRIORITY_LABEL } from "@/lib/format"
 import { findJob, jobProgress, listProgress } from "@/lib/progress"
 import { loadPrefs, savePrefs } from "@/lib/storage"
-import type { Priority, TodoItem, TodoList } from "@/lib/types"
+import type { Job, Priority, TodoItem, TodoList } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { useStore } from "@/store"
 
@@ -44,6 +45,8 @@ function JobDetail({ jobId }: { jobId: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [listName, setListName] = useState("")
+  const [addOpen, setAddOpen] = useState(false)
+  const [addListId, setAddListId] = useState<string | null>(null)
 
   useEffect(() => {
     const prefs = loadPrefs()
@@ -62,6 +65,25 @@ function JobDetail({ jobId }: { jobId: string }) {
   }
 
   const progress = jobProgress(job)
+  const showReorder = progress.total > 0 || job.lists.length > 1
+
+  function preferredListId(requested?: string | null): string | null {
+    const lists = findJob(store.jobs, jobId)?.lists ?? []
+    if (requested && lists.some((list) => list.id === requested)) return requested
+    const last = loadPrefs().lastListByJob[jobId]
+    if (last && lists.some((list) => list.id === last)) return last
+    return lists[0]?.id ?? null
+  }
+
+  function openAdd(listId?: string) {
+    setAddListId(preferredListId(listId))
+    setAddOpen(true)
+  }
+
+  function rememberList(listId: string) {
+    const prefs = loadPrefs()
+    savePrefs({ ...prefs, lastListByJob: { ...prefs.lastListByJob, [jobId]: listId } })
+  }
 
   function onAddList(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -88,55 +110,69 @@ function JobDetail({ jobId }: { jobId: string }) {
           </button>
         }
       />
-      <PageMain>
-        <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+      <PageMain className="pt-2">
+        <section className="rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-base">{job.address || "No address yet"}</p>
-              {job.client ? <p className="mt-1 text-base font-medium">{job.client}</p> : null}
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="text-sm leading-snug">{job.address || "No address yet"}</p>
+              {job.client ? <p className="mt-0.5 text-sm font-medium">{job.client}</p> : null}
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 {plural(job.lists.length, "list")} · {plural(progress.open, "open item")}
               </p>
             </div>
-            <StatusPill status={job.status} />
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <StatusPill status={job.status} />
+              {progress.total > 0 ? (
+                <button
+                  type="button"
+                  aria-pressed={hideDone}
+                  onClick={() => setHideDone((value) => !value)}
+                  className={cn(
+                    "inline-flex h-7 items-center rounded-full px-2.5 text-xs font-semibold",
+                    hideDone ? "bg-ink text-cream" : "bg-secondary text-foreground ring-1 ring-foreground/10",
+                  )}
+                >
+                  {hideDone ? "Done hidden" : "Hide done"}
+                </button>
+              ) : null}
+            </div>
           </div>
-          <div className="mt-3">
+          <div className="mt-2">
             <ProgressBar progress={progress} />
           </div>
-          {progress.total > 0 || job.lists.length > 1 ? (
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              aria-pressed={hideDone}
-              onClick={() => setHideDone((value) => !value)}
-              className={cn(
-                "h-12 rounded-xl px-3 text-base font-semibold",
-                hideDone ? "bg-ink text-cream" : "bg-secondary text-foreground",
-              )}
-            >
-              {hideDone ? "Done hidden" : "Hide done"}
-            </button>
-            <button
-              type="button"
-              aria-pressed={reorder}
-              onClick={() => setReorder((value) => !value)}
-              className={cn(
-                "h-12 rounded-xl px-3 text-base font-semibold",
-                reorder ? "bg-ink text-cream" : "bg-secondary text-foreground",
-              )}
-            >
-              {reorder ? "Done moving" : "Reorder"}
-            </button>
-          </div>
-        ) : null}
+          {job.lists.length > 0 ? (
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Add an item"
+                onClick={() => openAdd()}
+                className="inline-flex size-11 items-center justify-center rounded-xl bg-ink text-cream active:bg-ink/90"
+              >
+                <Plus className="size-5" strokeWidth={2.5} />
+              </button>
+              {showReorder ? (
+                <button
+                  type="button"
+                  aria-pressed={reorder}
+                  onClick={() => setReorder((value) => !value)}
+                  className={cn(
+                    "h-11 flex-1 rounded-xl px-3 text-sm font-semibold",
+                    reorder ? "bg-ink text-cream" : "bg-secondary text-foreground",
+                  )}
+                >
+                  {reorder ? "Done moving" : "Reorder"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
         </section>
 
         {job.lists.length === 0 ? (
-          <p className="mt-6 text-center text-base text-pretty text-muted-foreground">
+          <p className="mt-4 text-center text-sm text-pretty text-muted-foreground">
             No lists yet. Add one for each trade or phase — demo, electrical, punch.
           </p>
         ) : (
-          <div className="mt-4 space-y-4">
+          <div className="mt-3 space-y-2">
             {job.lists.map((list, index) => (
               <ListCard
                 key={list.id}
@@ -146,29 +182,42 @@ function JobDetail({ jobId }: { jobId: string }) {
                 count={job.lists.length}
                 reorder={reorder}
                 hideDone={hideDone && !reorder}
+                onAddItem={() => openAdd(list.id)}
               />
             ))}
           </div>
         )}
 
-        <form onSubmit={onAddList} className="mt-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-          <Label htmlFor="new-list" className="text-base">
+        <form onSubmit={onAddList} className="mt-3 rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
+          <Label htmlFor="new-list" className="text-sm">
             New list
           </Label>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-1.5 flex gap-2">
             <Input
               id="new-list"
               value={listName}
               onChange={(event) => setListName(event.target.value)}
               placeholder="Demo, Electrical, Punch list"
               autoCapitalize="words"
+              className="h-11"
             />
-            <Button type="submit" className="h-12 rounded-xl px-4 text-base font-semibold">
+            <Button type="submit" className="h-11 rounded-xl px-4 text-sm font-semibold">
               Add
             </Button>
           </div>
         </form>
       </PageMain>
+      <AddItemSheet
+        open={addOpen}
+        job={job}
+        listId={addListId}
+        onOpenChange={setAddOpen}
+        onListChange={setAddListId}
+        onAdd={(listId, title) => {
+          store.addItem(jobId, listId, title)
+          rememberList(listId)
+        }}
+      />
       <ActionSheet
         open={menuOpen}
         onOpenChange={setMenuOpen}
@@ -193,6 +242,110 @@ function JobDetail({ jobId }: { jobId: string }) {
   )
 }
 
+function AddItemSheet({
+  open,
+  job,
+  listId,
+  onOpenChange,
+  onListChange,
+  onAdd,
+}: {
+  open: boolean
+  job: Job
+  listId: string | null
+  onOpenChange: (open: boolean) => void
+  onListChange: (listId: string) => void
+  onAdd: (listId: string, title: string) => void
+}) {
+  const [title, setTitle] = useState("")
+  const inputRef = useRef<HTMLInputElement>(null)
+  const selected = listId && job.lists.some((list) => list.id === listId) ? listId : job.lists[0]?.id ?? ""
+
+  useEffect(() => {
+    if (!open) return
+    setTitle("")
+    const focus = window.setTimeout(() => inputRef.current?.focus(), 40)
+    return () => window.clearTimeout(focus)
+  }, [open, selected])
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const next = title.trim()
+    if (!next || !selected) return
+    onAdd(selected, next)
+    setTitle("")
+    inputRef.current?.focus()
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className="mx-auto w-full max-w-lg gap-0 rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+      >
+        <SheetHeader className="px-0 pb-2 text-left">
+          <SheetTitle className="text-lg">Add an item</SheetTitle>
+          <SheetDescription className="text-sm">
+            Add several in a row. The list stays open until you close it.
+          </SheetDescription>
+        </SheetHeader>
+        <form onSubmit={submit} className="flex flex-col gap-2 pb-2">
+          {job.lists.length > 1 ? (
+            <>
+              <Label htmlFor="add-item-list" className="text-sm">
+                List
+              </Label>
+              <select
+                id="add-item-list"
+                value={selected}
+                onChange={(event) => onListChange(event.target.value)}
+                className="h-11 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold"
+              >
+                {job.lists.map((list) => (
+                  <option key={list.id} value={list.id}>
+                    {list.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : job.lists[0] ? (
+            <p className="text-sm font-medium text-muted-foreground">Adding to {job.lists[0].name}</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Add a list first.</p>
+          )}
+          <Label htmlFor="add-item-title" className="text-sm">
+            Item
+          </Label>
+          <Input
+            ref={inputRef}
+            id="add-item-title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="What needs doing?"
+            autoCapitalize="sentences"
+            enterKeyHint="done"
+            className="h-11"
+          />
+          <div className="mt-1 flex gap-2">
+            <Button type="submit" className="h-11 flex-1 rounded-xl text-base font-semibold" disabled={!selected}>
+              Add
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-xl px-4 text-base font-semibold"
+              onClick={() => onOpenChange(false)}
+            >
+              Done
+            </Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
 function ListCard({
   jobId,
   list,
@@ -200,6 +353,7 @@ function ListCard({
   count,
   reorder,
   hideDone,
+  onAddItem,
 }: {
   jobId: string
   list: TodoList
@@ -207,13 +361,13 @@ function ListCard({
   count: number
   reorder: boolean
   hideDone: boolean
+  onAddItem: () => void
 }) {
-  const { addItem, renameList, deleteList, moveList, updateItem, moveItem } = useStore()
+  const { renameList, deleteList, moveList, updateItem, moveItem } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(list.name)
-  const [draft, setDraft] = useState("")
   const renameRef = useRef<HTMLInputElement>(null)
   const progress = listProgress(list)
   const visibleItems = hideDone ? list.items.filter((item) => !item.done) : list.items
@@ -235,10 +389,10 @@ function ListCard({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
-      <header className="flex items-center gap-1 px-2 py-2">
+    <section className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+      <header className="flex items-center gap-0.5 px-1.5 py-0.5">
         {renaming ? (
-          <form onSubmit={saveName} className="flex min-w-0 flex-1 gap-2 px-2">
+          <form onSubmit={saveName} className="flex min-w-0 flex-1 gap-2 px-1.5 py-1">
             <input
               ref={renameRef}
               value={name}
@@ -250,16 +404,16 @@ function ListCard({
                 }
               }}
               aria-label="List name"
-              className="h-12 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-10 min-w-0 flex-1 rounded-xl border border-input bg-card px-3 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             />
-            <Button type="submit" className="h-12 rounded-xl px-4 text-base font-semibold">
+            <Button type="submit" className="h-10 rounded-xl px-3 text-sm font-semibold">
               Save
             </Button>
           </form>
         ) : (
           <>
-            <h2 className="min-w-0 flex-1 truncate px-2 text-lg font-semibold">{list.name}</h2>
-            <span className="shrink-0 text-sm font-semibold tabular-nums text-muted-foreground">
+            <h2 className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold">{list.name}</h2>
+            <span className="shrink-0 pr-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
               {progress.done}/{progress.total}
             </span>
           </>
@@ -277,19 +431,29 @@ function ListCard({
               <ChevronDown className="size-5" />
             </MoveButton>
           </div>
-        ) : (
-          <button
-            type="button"
-            aria-label={`Actions for ${list.name}`}
-            className="inline-flex size-12 items-center justify-center rounded-2xl active:bg-black/5"
-            onClick={() => setMenuOpen(true)}
-          >
-            <EllipsisVertical className="size-5" />
-          </button>
+        ) : renaming ? null : (
+          <>
+            <button
+              type="button"
+              aria-label={`Add an item to ${list.name}`}
+              className="inline-flex size-9 items-center justify-center rounded-xl active:bg-black/5"
+              onClick={onAddItem}
+            >
+              <Plus className="size-4.5" strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              aria-label={`Actions for ${list.name}`}
+              className="inline-flex size-9 items-center justify-center rounded-xl active:bg-black/5"
+              onClick={() => setMenuOpen(true)}
+            >
+              <EllipsisVertical className="size-4.5" />
+            </button>
+          </>
         )}
       </header>
       {visibleItems.length === 0 ? (
-        <p className="border-t border-border px-4 py-4 text-base text-muted-foreground">
+        <p className="border-t border-border px-3 py-2 text-sm text-muted-foreground">
           {list.items.length === 0 ? "No items yet." : "Done items are hidden."}
         </p>
       ) : (
@@ -303,8 +467,11 @@ function ListCard({
                   label={item.done ? `Mark not done: ${item.title}` : `Mark done: ${item.title}`}
                   onToggle={() => updateItem(jobId, list.id, item.id, { done: !item.done })}
                 />
-                <Link to={`/jobs/${jobId}/items/${list.id}/${item.id}`} className="flex min-w-0 flex-1 flex-col justify-center py-3 pr-3">
-                  <span className={cn("text-base leading-snug font-medium", item.done && "text-muted-foreground line-through")}>
+                <Link
+                  to={`/jobs/${jobId}/items/${list.id}/${item.id}`}
+                  className="flex min-w-0 flex-1 flex-col justify-center py-1.5 pr-2"
+                >
+                  <span className={cn("text-sm leading-snug font-medium", item.done && "text-muted-foreground line-through")}>
                     {item.title}
                   </span>
                   <ItemMeta item={item} />
@@ -332,32 +499,12 @@ function ListCard({
           })}
         </ul>
       )}
-      <form
-        className="flex gap-2 border-t border-border p-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          const title = draft.trim()
-          if (!title) return
-          addItem(jobId, list.id, title)
-          setDraft("")
-        }}
-      >
-        <Input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Add an item"
-          aria-label={`Add an item to ${list.name}`}
-          autoCapitalize="sentences"
-        />
-        <Button type="submit" className="h-12 rounded-xl px-4 text-base font-semibold">
-          Add
-        </Button>
-      </form>
       <ActionSheet
         open={menuOpen}
         onOpenChange={setMenuOpen}
         title={list.name}
         actions={[
+          { id: "add", label: "Add item", onSelect: onAddItem },
           { id: "rename", label: "Rename list", onSelect: () => { setName(list.name); setRenaming(true) } },
           { id: "up", label: "Move up", disabled: index === 0, onSelect: () => moveList(jobId, list.id, -1) },
           { id: "down", label: "Move down", disabled: index === count - 1, onSelect: () => moveList(jobId, list.id, 1) },
@@ -393,7 +540,7 @@ function ItemMeta({ item }: { item: TodoItem }) {
   if (item.notes.length > 0) bits.push({ key: "notes", text: plural(item.notes.length, "note") })
   if (bits.length === 0) return null
   return (
-    <p className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
+    <p className="mt-0 flex flex-wrap gap-x-2 gap-y-0 text-[11px] leading-tight text-muted-foreground">
       {bits.map((bit) => (
         <span key={bit.key} className={bit.className}>
           {bit.text}
@@ -426,7 +573,7 @@ function MoveButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="inline-flex size-12 items-center justify-center rounded-xl text-foreground disabled:text-foreground/35"
+      className="inline-flex size-10 items-center justify-center rounded-xl text-foreground disabled:text-foreground/35"
     >
       {children}
     </button>

@@ -64,13 +64,14 @@ export function TopBar({
   )
 }
 
-export function PageMain({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+export function PageMain({ children, wide = false, className }: { children: ReactNode; wide?: boolean; className?: string }) {
   return (
     <main
       id="content"
       className={cn(
-        "mx-auto w-full px-4 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]",
+        "mx-auto w-full px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]",
         wide ? "max-w-5xl" : "max-w-3xl",
+        className,
       )}
     >
       <SaveBanner />
