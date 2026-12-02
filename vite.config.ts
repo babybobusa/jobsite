@@ -65,7 +65,7 @@ export default defineConfig({
     pagesFallback(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "apple-touch-icon.png", "icons/*.png"],
+      includeAssets: ["favicon.ico", "favicon-16x16.png", "favicon-32x32.png", "apple-touch-icon.png", "icons/*.png"],
       manifest: {
         name: "Jobsite",
         short_name: "Jobsite",
@@ -83,7 +83,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        cacheId: "jobsite-v2",
+        cacheId: "jobsite-v3",
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
         // Hash routes keep the document at the site root, where relative
         // assets resolve. An empty allowlist stops the service worker from
