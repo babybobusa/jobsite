@@ -13,6 +13,7 @@ import {
   moveList,
   renameList,
   replaceAll,
+  setListDone,
   updateItem,
   updateJob,
 } from "@/lib/mutate"
@@ -31,6 +32,7 @@ interface StoreValue {
   renameList: (jobId: string, listId: string, name: string) => void
   deleteList: (jobId: string, listId: string) => void
   moveList: (jobId: string, listId: string, direction: -1 | 1) => void
+  setListDone: (jobId: string, listId: string, done: boolean) => void
   addItem: (jobId: string, listId: string, title: string) => void
   updateItem: (jobId: string, listId: string, itemId: string, patch: ItemPatch) => void
   deleteItem: (jobId: string, listId: string, itemId: string) => void
@@ -87,6 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       renameList: (jobId, listId, name) => commit(renameList(dataRef.current, jobId, listId, name)),
       deleteList: (jobId, listId) => commit(deleteList(dataRef.current, jobId, listId)),
       moveList: (jobId, listId, direction) => commit(moveList(dataRef.current, jobId, listId, direction)),
+      setListDone: (jobId, listId, done) => commit(setListDone(dataRef.current, jobId, listId, done)),
       addItem: (jobId, listId, title) => commit(addItem(dataRef.current, jobId, listId, title)),
       updateItem: (jobId, listId, itemId, patch) => commit(updateItem(dataRef.current, jobId, listId, itemId, patch)),
       deleteItem: (jobId, listId, itemId) => commit(deleteItem(dataRef.current, jobId, listId, itemId)),

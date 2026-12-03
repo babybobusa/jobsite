@@ -83,7 +83,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        cacheId: "jobsite-v5",
+        cacheId: "jobsite-v6",
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2,webmanifest}"],
         // Hash routes keep the document at the site root, where relative
         // assets resolve. An empty allowlist stops the service worker from

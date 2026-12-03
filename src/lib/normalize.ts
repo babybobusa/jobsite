@@ -69,7 +69,7 @@ function normalizeList(value: unknown, seen: Set<string>, fallback: string): Tod
         .map((item) => normalizeItem(item, seen, fallback))
         .filter((item): item is TodoItem => item !== null)
     : []
-  return { id: takeId(value.id, seen), name, items }
+  return { id: takeId(value.id, seen), name, items, done: value.done === true }
 }
 
 function normalizeJob(value: unknown, seen: Set<string>, fallback: string): Job | null {

@@ -16,6 +16,11 @@ export function listProgress(list: TodoList): Progress {
   return itemListProgress(list.items)
 }
 
+export function isListDone(list: TodoList): boolean {
+  if (list.done) return true
+  return list.items.length > 0 && list.items.every((item) => item.done)
+}
+
 export function jobProgress(job: Job): Progress {
   return itemListProgress(job.lists.flatMap((list) => list.items))
 }

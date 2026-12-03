@@ -23,6 +23,7 @@ export interface TodoList {
   id: string
   name: string
   items: TodoItem[]
+  done: boolean
 }
 
 export interface Job {

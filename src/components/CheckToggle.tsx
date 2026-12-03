@@ -23,21 +23,20 @@ export function CheckToggle({
       onClick={onToggle}
       className={cn(
         "inline-flex shrink-0 items-center justify-center",
-        caption ? "min-h-11 w-14 flex-col gap-0.5 px-1" : "size-10",
+        caption ? "min-h-9 w-11 flex-col gap-0.5 px-0.5" : "size-8",
         className,
       )}
     >
       <span
         className={cn(
-          "flex items-center justify-center rounded-md border-2",
-          caption ? "size-7" : "size-6",
+          "flex size-5 items-center justify-center rounded-[5px] border-2",
           checked ? "border-ok bg-ok text-white" : "border-foreground/40 bg-card",
         )}
       >
-        {checked ? <Check className={caption ? "size-4" : "size-3.5"} strokeWidth={3} /> : null}
+        {checked ? <Check className="size-3" strokeWidth={3} /> : null}
       </span>
       {caption ? (
-        <span className={cn("text-[10px] font-semibold leading-none", checked ? "text-ok" : "text-muted-foreground")}>
+        <span className={cn("text-[9px] font-semibold leading-none", checked ? "text-ok" : "text-muted-foreground")}>
           {caption}
         </span>
       ) : null}

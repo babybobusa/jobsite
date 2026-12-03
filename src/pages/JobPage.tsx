@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { formatDue, plural, PRIORITY_LABEL } from "@/lib/format"
-import { findJob, jobProgress, listProgress } from "@/lib/progress"
+import { findJob, isListDone, jobProgress, listProgress } from "@/lib/progress"
 import { loadPrefs, savePrefs } from "@/lib/storage"
 import type { Job, Priority, TodoItem, TodoList } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -174,18 +174,24 @@ function JobDetail({ jobId }: { jobId: string }) {
           </p>
         ) : (
           <div className="mt-3 space-y-2">
-            {job.lists.map((list, index) => (
-              <ListCard
-                key={list.id}
-                jobId={job.id}
-                list={list}
-                index={index}
-                count={job.lists.length}
-                reorder={reorder}
-                hideDone={hideDone && !reorder}
-                onAddItem={() => openAdd(list.id)}
-              />
-            ))}
+            {job.lists
+              .map((list, index) => ({ list, index }))
+              .filter(({ list }) => !(hideDone && !reorder && isListDone(list)))
+              .map(({ list, index }) => (
+                <ListCard
+                  key={list.id}
+                  jobId={job.id}
+                  list={list}
+                  index={index}
+                  count={job.lists.length}
+                  reorder={reorder}
+                  hideDone={hideDone && !reorder}
+                  onAddItem={() => openAdd(list.id)}
+                />
+              ))}
+            {hideDone && !reorder && job.lists.every((list) => isListDone(list)) ? (
+              <p className="text-center text-sm text-muted-foreground">Done lists are hidden.</p>
+            ) : null}
           </div>
         )}
 
@@ -364,13 +370,14 @@ function ListCard({
   hideDone: boolean
   onAddItem: () => void
 }) {
-  const { renameList, deleteList, moveList, updateItem, moveItem } = useStore()
+  const { renameList, deleteList, moveList, setListDone, updateItem, moveItem } = useStore()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(list.name)
   const renameRef = useRef<HTMLInputElement>(null)
   const progress = listProgress(list)
+  const listDone = isListDone(list)
   const visibleItems = hideDone ? list.items.filter((item) => !item.done) : list.items
 
   useEffect(() => {
@@ -390,10 +397,10 @@ function ListCard({
   }
 
   return (
-    <section className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-      <header className="flex items-center gap-0.5 px-1.5 py-0.5">
+    <section className={cn("overflow-hidden rounded-xl ring-1 ring-foreground/10", listDone ? "bg-[#d8f3e4]" : "bg-card")}>
+      <header className="flex min-w-0 items-center gap-0.5 px-1 py-0.5">
         {renaming ? (
-          <form onSubmit={saveName} className="flex min-w-0 flex-1 gap-2 px-1.5 py-1">
+          <form onSubmit={saveName} className="flex min-w-0 flex-1 gap-2 px-1 py-1">
             <input
               ref={renameRef}
               value={name}
@@ -413,8 +420,10 @@ function ListCard({
           </form>
         ) : (
           <>
-            <h2 className="min-w-0 flex-1 truncate px-1.5 text-sm font-semibold">{list.name}</h2>
-            <span className="shrink-0 pr-0.5 text-xs font-semibold tabular-nums text-muted-foreground">
+            <h2 className={cn("min-w-0 flex-1 truncate px-1 text-sm font-semibold", listDone && "text-[#145c3e]")}>
+              {list.name}
+            </h2>
+            <span className={cn("shrink-0 text-xs font-semibold tabular-nums", listDone ? "text-[#3b6b54]" : "text-muted-foreground")}>
               {progress.done}/{progress.total}
             </span>
           </>
@@ -437,20 +446,28 @@ function ListCard({
             <button
               type="button"
               aria-label={`Add an item to ${list.name}`}
-              className="inline-flex size-9 items-center justify-center rounded-xl active:bg-black/5"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg active:bg-black/5"
               onClick={onAddItem}
             >
-              <Plus className="size-4.5" strokeWidth={2.5} />
+              <Plus className="size-4" strokeWidth={2.5} />
             </button>
             <button
               type="button"
               aria-label={`Actions for ${list.name}`}
-              className="inline-flex size-9 items-center justify-center rounded-xl active:bg-black/5"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg active:bg-black/5"
               onClick={() => setMenuOpen(true)}
             >
-              <EllipsisVertical className="size-4.5" />
+              <EllipsisVertical className="size-4" />
             </button>
           </>
+        )}
+        {renaming ? null : (
+          <CheckToggle
+            checked={listDone}
+            label={listDone ? `Mark ${list.name} not done` : `Mark ${list.name} done`}
+            onToggle={() => setListDone(jobId, list.id, !listDone)}
+            className="size-8 shrink-0"
+          />
         )}
       </header>
       {visibleItems.length === 0 ? (
@@ -471,7 +488,6 @@ function ListCard({
               >
                 <CheckToggle
                   checked={item.done}
-                  caption="Done"
                   label={item.done ? `Mark not done: ${item.title}` : `Mark done: ${item.title}`}
                   onToggle={() => updateItem(jobId, list.id, item.id, { done: !item.done })}
                 />

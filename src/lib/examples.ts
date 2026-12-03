@@ -30,6 +30,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-chen-demo",
           name: "Demo",
+          done: false,
           items: [
             {
               id: "example-chen-protect",
@@ -81,6 +82,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-chen-electrical",
           name: "Electrical",
+          done: false,
           items: [
             {
               id: "example-chen-island",
@@ -131,6 +133,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-chen-punch",
           name: "Punch list",
+          done: false,
           items: [
             {
               id: "example-chen-paint",
@@ -170,6 +173,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-riverside-tile",
           name: "Tile",
+          done: false,
           items: [
             {
               id: "example-riverside-mosaic",
@@ -193,6 +197,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-riverside-plumbing",
           name: "Plumbing",
+          done: false,
           items: [
             {
               id: "example-riverside-valve",
@@ -227,6 +232,7 @@ export function exampleJobs(): Job[] {
         {
           id: "example-harbor-punch",
           name: "Punch list",
+          done: false,
           items: [
             {
               id: "example-harbor-shade",

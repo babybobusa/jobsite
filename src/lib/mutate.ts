@@ -84,7 +84,7 @@ export function addList(data: AppData, jobId: string, name: string, now = stamp(
     touch(
       {
         ...job,
-        lists: [...job.lists, { id: crypto.randomUUID(), name: trimmed, items: [] }],
+        lists: [...job.lists, { id: crypto.randomUUID(), name: trimmed, items: [], done: false }],
       },
       now,
     ),
@@ -117,6 +117,19 @@ export function moveList(data: AppData, jobId: string, listId: string, direction
   })
 }
 
+export function setListDone(data: AppData, jobId: string, listId: string, done: boolean, now = stamp()): AppData {
+  return withJob(data, jobId, (job) =>
+    touch(
+      withList(job, listId, (list) => ({
+        ...list,
+        done,
+        items: list.items.map((item) => (item.done === done ? item : { ...item, done, updatedAt: now })),
+      })),
+      now,
+    ),
+  )
+}
+
 export function addItem(data: AppData, jobId: string, listId: string, title: string, now = stamp()): AppData {
   const trimmed = title.trim()
   if (!trimmed) return data
@@ -133,7 +146,7 @@ export function addItem(data: AppData, jobId: string, listId: string, title: str
   }
   return withJob(data, jobId, (job) =>
     touch(
-      withList(job, listId, (list) => ({ ...list, items: [...list.items, item] })),
+      withList(job, listId, (list) => ({ ...list, done: false, items: [...list.items, item] })),
       now,
     ),
   )
@@ -149,9 +162,8 @@ export function updateItem(
 ): AppData {
   return withJob(data, jobId, (job) =>
     touch(
-      withList(job, listId, (list) => ({
-        ...list,
-        items: list.items.map((item) => {
+      withList(job, listId, (list) => {
+        const items = list.items.map((item) => {
           if (item.id !== itemId) return item
           const title = patch.title === undefined ? item.title : patch.title.trim()
           if (!title) return item
@@ -164,8 +176,13 @@ export function updateItem(
             assignee: patch.assignee === undefined ? item.assignee : patch.assignee.trim(),
             updatedAt: now,
           }
-        }),
-      })),
+        })
+        return {
+          ...list,
+          items,
+          done: patch.done === false ? false : list.done,
+        }
+      }),
       now,
     ),
   )
