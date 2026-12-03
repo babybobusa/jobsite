@@ -462,9 +462,16 @@ function ListCard({
           {visibleItems.map((item) => {
             const realIndex = list.items.findIndex((entry) => entry.id === item.id)
             return (
-              <li key={item.id} className="flex items-stretch border-t border-border">
+              <li
+                key={item.id}
+                className={cn(
+                  "flex items-stretch border-t border-border",
+                  item.done ? "bg-[#d8f3e4]" : "bg-card",
+                )}
+              >
                 <CheckToggle
                   checked={item.done}
+                  caption="Done"
                   label={item.done ? `Mark not done: ${item.title}` : `Mark done: ${item.title}`}
                   onToggle={() => updateItem(jobId, list.id, item.id, { done: !item.done })}
                 />
@@ -472,10 +479,10 @@ function ListCard({
                   to={`/jobs/${jobId}/items/${list.id}/${item.id}`}
                   className="flex min-w-0 flex-1 flex-col justify-center py-1.5 pr-2"
                 >
-                  <span className={cn("text-sm leading-snug font-medium", item.done && "text-muted-foreground line-through")}>
+                  <span className={cn("text-sm leading-snug font-medium", item.done && "text-[#145c3e]")}>
                     {item.title}
                   </span>
-                  <ItemMeta item={item} />
+                  <ItemMeta item={item} done={item.done} />
                 </Link>
                 {reorder ? (
                   <div className="flex shrink-0 border-l border-border">
@@ -524,7 +531,7 @@ function ListCard({
   )
 }
 
-function ItemMeta({ item }: { item: TodoItem }) {
+function ItemMeta({ item, done = false }: { item: TodoItem; done?: boolean }) {
   const bits: { key: string; text: string; className?: string }[] = []
   if (item.dueDate) {
     const due = formatDue(item.dueDate)
@@ -541,7 +548,7 @@ function ItemMeta({ item }: { item: TodoItem }) {
   if (item.notes.length > 0) bits.push({ key: "notes", text: plural(item.notes.length, "note") })
   if (bits.length === 0) return null
   return (
-    <p className="mt-0 flex flex-wrap gap-x-2 gap-y-0 text-[11px] leading-tight text-muted-foreground">
+    <p className={cn("mt-0 flex flex-wrap gap-x-2 gap-y-0 text-[11px] leading-tight", done ? "text-[#3b6b54]" : "text-muted-foreground")}>
       {bits.map((bit) => (
         <span key={bit.key} className={bit.className}>
           {bit.text}

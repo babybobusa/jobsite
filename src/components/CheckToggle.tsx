@@ -6,11 +6,13 @@ export function CheckToggle({
   label,
   onToggle,
   className,
+  caption,
 }: {
   checked: boolean
   label: string
   onToggle: () => void
   className?: string
+  caption?: string
 }) {
   return (
     <button
@@ -19,16 +21,26 @@ export function CheckToggle({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={cn("inline-flex size-10 shrink-0 items-center justify-center", className)}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center",
+        caption ? "min-h-11 w-14 flex-col gap-0.5 px-1" : "size-10",
+        className,
+      )}
     >
       <span
         className={cn(
-          "flex size-6 items-center justify-center rounded-md border-2",
-          checked ? "border-ok bg-ok text-white" : "border-foreground/35 bg-card",
+          "flex items-center justify-center rounded-md border-2",
+          caption ? "size-7" : "size-6",
+          checked ? "border-ok bg-ok text-white" : "border-foreground/40 bg-card",
         )}
       >
-        {checked ? <Check className="size-3.5" strokeWidth={3} /> : null}
+        {checked ? <Check className={caption ? "size-4" : "size-3.5"} strokeWidth={3} /> : null}
       </span>
+      {caption ? (
+        <span className={cn("text-[10px] font-semibold leading-none", checked ? "text-ok" : "text-muted-foreground")}>
+          {caption}
+        </span>
+      ) : null}
     </button>
   )
 }
