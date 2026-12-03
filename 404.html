@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Jobsite</title>
+    <style>
+      body { margin: 0; font-family: "Segoe UI", Roboto, sans-serif; background: #f4f0e6; color: #1a1814; }
+      p { padding: 1.5rem; font-size: 1.05rem; }
+    </style>
+    <script>
+      (function () {
+        var keep = 1
+        var parts = location.pathname.split("/").filter(Boolean)
+        var base = "/" + parts.slice(0, keep).join("/")
+        if (base.charAt(base.length - 1) !== "/") base += "/"
+        var rest = parts.slice(keep).join("/")
+        location.replace(location.origin + base + (rest ? "#/" + rest : "#/"))
+      })()
+    </script>
+  </head>
+  <body>
+    <p>Opening Jobsite…</p>
+  </body>
+</html>
