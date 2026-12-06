@@ -7,8 +7,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { Page, PageMain, TopBar } from "@/components/Page"
 import { ProgressBar } from "@/components/ProgressBar"
 import { StatusPill } from "@/components/StatusPill"
-import { plural, statusStripe } from "@/lib/format"
-import { jobProgress } from "@/lib/progress"
+import { jobCardSummary, plural, statusStripe } from "@/lib/format"
+import { jobListProgress, jobProgress } from "@/lib/progress"
 import { loadPrefs, savePrefs, type FilterKey, type Prefs, type SortKey } from "@/lib/storage"
 import type { Job, JobStatus } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -216,7 +216,8 @@ function JobCard({ job }: { job: Job }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const progress = jobProgress(job)
+  const listProgress = jobListProgress(job)
+  const summary = jobCardSummary(job)
 
   return (
     <li
@@ -241,7 +242,12 @@ function JobCard({ job }: { job: Job }) {
           </p>
         ) : null}
         <div className="mt-1.5">
-          <ProgressBar progress={progress} />
+          <p className="text-xs font-medium text-muted-foreground">{summary}</p>
+          {listProgress.total > 0 ? (
+            <div className="mt-1">
+              <ProgressBar progress={listProgress} />
+            </div>
+          ) : null}
         </div>
       </Link>
       <button

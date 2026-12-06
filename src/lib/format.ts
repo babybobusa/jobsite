@@ -1,4 +1,5 @@
-import type { JobStatus, Priority } from "@/lib/types"
+import { isListDone } from "@/lib/progress"
+import type { Job, JobStatus, Priority } from "@/lib/types"
 
 export function statusStripe(status: JobStatus): string {
   if (status === "active") return "border-l-safety"
@@ -58,4 +59,15 @@ export function formatNoteStamp(iso: string, now = new Date()): string {
 
 export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
+}
+
+export function jobCardSummary(job: Job): string {
+  const lists = job.lists.length
+  if (lists === 0) return "Nothing listed yet"
+  const doneLists = job.lists.filter((list) => isListDone(list)).length
+  const items = job.lists.reduce((sum, list) => sum + list.items.length, 0)
+  const parts = [plural(lists, "list")]
+  if (items > 0) parts.push(plural(items, "item"))
+  parts.push(`${doneLists} of ${plural(lists, "list")} done`)
+  return parts.join(" · ")
 }

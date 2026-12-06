@@ -25,6 +25,12 @@ export function jobProgress(job: Job): Progress {
   return itemListProgress(job.lists.flatMap((list) => list.items))
 }
 
+export function jobListProgress(job: Job): Progress {
+  const total = job.lists.length
+  const done = job.lists.filter((list) => isListDone(list)).length
+  return { done, total, open: total - done }
+}
+
 export function findJob(jobs: Job[], jobId: string): Job | undefined {
   return jobs.find((job) => job.id === jobId)
 }
