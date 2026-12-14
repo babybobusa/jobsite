@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { missingExamples } from "@/lib/examples"
 import {
+  addExpense,
   addItem,
   addJob,
   addList,
   addNote,
+  deleteExpense,
   deleteItem,
   deleteJob,
   deleteList,
@@ -14,6 +16,7 @@ import {
   renameList,
   replaceAll,
   setListDone,
+  updateExpense,
   updateItem,
   updateJob,
 } from "@/lib/mutate"
@@ -40,6 +43,9 @@ interface StoreValue {
   addNote: (jobId: string, listId: string, itemId: string, text: string) => void
   deleteNote: (jobId: string, listId: string, itemId: string, noteId: string) => void
   replaceAll: (data: AppData) => void
+  addExpense: (jobId: string, amountCents: number, reason: string) => void
+  updateExpense: (jobId: string, expenseId: string, amountCents: number, reason: string) => void
+  deleteExpense: (jobId: string, expenseId: string) => void
   addExamples: () => number
 }
 
@@ -97,6 +103,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addNote: (jobId, listId, itemId, text) => commit(addNote(dataRef.current, jobId, listId, itemId, text)),
       deleteNote: (jobId, listId, itemId, noteId) => commit(deleteNote(dataRef.current, jobId, listId, itemId, noteId)),
       replaceAll: (next) => commit(replaceAll(next)),
+      addExpense: (jobId, amountCents, reason) => commit(addExpense(dataRef.current, jobId, amountCents, reason)),
+      updateExpense: (jobId, expenseId, amountCents, reason) =>
+        commit(updateExpense(dataRef.current, jobId, expenseId, amountCents, reason)),
+      deleteExpense: (jobId, expenseId) => commit(deleteExpense(dataRef.current, jobId, expenseId)),
       addExamples: () => {
         const fresh = missingExamples(dataRef.current.jobs)
         if (fresh.length === 0) return 0

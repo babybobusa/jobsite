@@ -1,4 +1,4 @@
-import type { AppData, Job, JobStatus, Note, Priority, TodoItem, TodoList } from "@/lib/types"
+import type { AppData, Expense, Job, JobStatus, Note, Priority, TodoItem, TodoList } from "@/lib/types"
 
 const STATUSES = new Set<JobStatus>(["active", "on_hold", "done"])
 const PRIORITIES = new Set<Priority>(["low", "medium", "high"])
@@ -72,6 +72,20 @@ function normalizeList(value: unknown, seen: Set<string>, fallback: string): Tod
   return { id: takeId(value.id, seen), name, items, done: value.done === true }
 }
 
+function normalizeExpense(value: unknown, seen: Set<string>, fallback: string): Expense | null {
+  if (!isRecord(value)) return null
+  let cents: number | null = null
+  if (typeof value.amountCents === "number" && Number.isFinite(value.amountCents)) cents = Math.round(value.amountCents)
+  else if (typeof value.amount === "number" && Number.isFinite(value.amount)) cents = Math.round(value.amount * 100)
+  if (cents === null || cents <= 0) return null
+  return {
+    id: takeId(value.id, seen),
+    amountCents: cents,
+    reason: text(value.reason),
+    createdAt: stamp(value.createdAt, fallback),
+  }
+}
+
 function normalizeJob(value: unknown, seen: Set<string>, fallback: string): Job | null {
   if (!isRecord(value)) return null
   const address = text(value.address)
@@ -91,6 +105,11 @@ function normalizeJob(value: unknown, seen: Set<string>, fallback: string): Job 
     client: text(value.client),
     status,
     lists,
+    expenses: Array.isArray(value.expenses)
+      ? value.expenses
+          .map((expense) => normalizeExpense(expense, seen, fallback))
+          .filter((expense): expense is Expense => expense !== null)
+      : [],
     createdAt,
     updatedAt: stamp(value.updatedAt, createdAt),
   }

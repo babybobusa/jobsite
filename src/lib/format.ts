@@ -71,3 +71,25 @@ export function jobCardSummary(job: Job): string {
   parts.push(`${doneLists} of ${plural(lists, "list")} done`)
   return parts.join(" · ")
 }
+
+const MONEY = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" })
+const MONEY_ROUND = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+
+export function formatMoney(cents: number): string {
+  return MONEY.format(cents / 100)
+}
+
+export function formatMoneyShort(cents: number): string {
+  return cents % 100 === 0 ? MONEY_ROUND.format(cents / 100) : MONEY.format(cents / 100)
+}
+
+export function parseMoneyToCents(input: string): number | null {
+  const cleaned = input.replace(/[$,\s]/g, "")
+  if (!/^\d*(\.\d{0,2})?$/.test(cleaned) || cleaned === "" || cleaned === ".") return null
+  const cents = Math.round(Number.parseFloat(cleaned) * 100)
+  return Number.isFinite(cents) && cents > 0 ? cents : null
+}
+
+export function expenseTotal(job: Job): number {
+  return job.expenses.reduce((sum, expense) => sum + expense.amountCents, 0)
+}

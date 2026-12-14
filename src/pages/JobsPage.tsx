@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { Page, PageMain, TopBar } from "@/components/Page"
 import { ProgressBar } from "@/components/ProgressBar"
 import { StatusPill } from "@/components/StatusPill"
-import { jobCardSummary, plural, statusStripe } from "@/lib/format"
+import { expenseTotal, formatMoneyShort, jobCardSummary, plural, statusStripe } from "@/lib/format"
 import { jobListProgress, jobProgress } from "@/lib/progress"
 import { loadPrefs, savePrefs, type FilterKey, type Prefs, type SortKey } from "@/lib/storage"
 import type { Job, JobStatus } from "@/lib/types"
@@ -218,6 +218,7 @@ function JobCard({ job }: { job: Job }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const listProgress = jobListProgress(job)
   const summary = jobCardSummary(job)
+  const spent = expenseTotal(job)
 
   return (
     <li
@@ -242,7 +243,14 @@ function JobCard({ job }: { job: Job }) {
           </p>
         ) : null}
         <div className="mt-1.5">
-          <p className="text-xs font-medium text-muted-foreground">{summary}</p>
+          <div className="flex items-baseline gap-2">
+            <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{summary}</p>
+            {spent > 0 ? (
+              <span className="shrink-0 text-xs font-semibold tabular-nums" aria-label={`Expenses ${formatMoneyShort(spent)}`}>
+                {formatMoneyShort(spent)}
+              </span>
+            ) : null}
+          </div>
           {listProgress.total > 0 ? (
             <div className="mt-1">
               <ProgressBar progress={listProgress} />

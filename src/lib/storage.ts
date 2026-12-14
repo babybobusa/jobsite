@@ -12,6 +12,7 @@ export interface Prefs {
   filter: FilterKey
   hideDone: boolean
   lastListByJob: Record<string, string>
+  expensesOpen: boolean
 }
 
 const DEFAULT_PREFS: Prefs = {
@@ -19,6 +20,7 @@ const DEFAULT_PREFS: Prefs = {
   filter: "all",
   hideDone: false,
   lastListByJob: {},
+  expensesOpen: false,
 }
 
 export function loadData(): AppData {
@@ -67,7 +69,7 @@ export function loadPrefs(): Prefs {
       parsed.filter === "active" || parsed.filter === "on_hold" || parsed.filter === "done" || parsed.filter === "all"
         ? parsed.filter
         : DEFAULT_PREFS.filter
-    return { sort, filter, hideDone: parsed.hideDone === true, lastListByJob: readLastListByJob(parsed.lastListByJob) }
+    return { sort, filter, hideDone: parsed.hideDone === true, lastListByJob: readLastListByJob(parsed.lastListByJob), expensesOpen: parsed.expensesOpen === true }
   } catch {
     return DEFAULT_PREFS
   }

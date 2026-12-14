@@ -1,4 +1,4 @@
-import type { AppData, ItemPatch, Job, JobInput, TodoItem, TodoList } from "@/lib/types"
+import type { AppData, Expense, ItemPatch, Job, JobInput, TodoItem, TodoList } from "@/lib/types"
 
 function stamp(now?: string): string {
   return now ?? new Date().toISOString()
@@ -49,6 +49,7 @@ export function addJob(data: AppData, input: JobInput, now = stamp()): { data: A
     client: input.client.trim(),
     status: input.status,
     lists: [],
+    expenses: [],
     createdAt: now,
     updatedAt: now,
   }
@@ -277,4 +278,39 @@ export function deleteNote(
 
 export function replaceAll(data: AppData): AppData {
   return { version: 1, jobs: data.jobs }
+}
+
+export function addExpense(data: AppData, jobId: string, amountCents: number, reason: string, now = stamp()): AppData {
+  if (!Number.isFinite(amountCents) || amountCents <= 0) return data
+  const expense: Expense = { id: crypto.randomUUID(), amountCents: Math.round(amountCents), reason: reason.trim(), createdAt: now }
+  return withJob(data, jobId, (job) => touch({ ...job, expenses: [...job.expenses, expense] }, now))
+}
+
+export function updateExpense(
+  data: AppData,
+  jobId: string,
+  expenseId: string,
+  amountCents: number,
+  reason: string,
+  now = stamp(),
+): AppData {
+  if (!Number.isFinite(amountCents) || amountCents <= 0) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      {
+        ...job,
+        expenses: job.expenses.map((expense) =>
+          expense.id === expenseId ? { ...expense, amountCents: Math.round(amountCents), reason: reason.trim() } : expense,
+        ),
+      },
+      now,
+    ),
+  )
+}
+
+export function deleteExpense(data: AppData, jobId: string, expenseId: string, now = stamp()): AppData {
+  return withJob(data, jobId, (job) => {
+    const expenses = job.expenses.filter((expense) => expense.id !== expenseId)
+    return expenses.length === job.expenses.length ? job : touch({ ...job, expenses }, now)
+  })
 }

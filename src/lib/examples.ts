@@ -26,6 +26,11 @@ export function exampleJobs(): Job[] {
       status: "active",
       createdAt: older,
       updatedAt: recent,
+      expenses: [
+        { id: "example-chen-exp-1", amountCents: 48250, reason: "Cabinet hardware and hinges", createdAt: yesterday },
+        { id: "example-chen-exp-2", amountCents: 12999, reason: "Dumpster rental", createdAt: older },
+        { id: "example-chen-exp-3", amountCents: 6475, reason: "12/2 wire and boxes", createdAt: recent },
+      ],
       lists: [
         {
           id: "example-chen-demo",
@@ -169,6 +174,7 @@ export function exampleJobs(): Job[] {
       status: "on_hold",
       createdAt: week,
       updatedAt: hoursAgo(20),
+      expenses: [],
       lists: [
         {
           id: "example-riverside-tile",
@@ -228,6 +234,7 @@ export function exampleJobs(): Job[] {
       status: "done",
       createdAt: week,
       updatedAt: hoursAgo(50),
+      expenses: [],
       lists: [
         {
           id: "example-harbor-punch",

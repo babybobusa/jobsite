@@ -26,6 +26,13 @@ export interface TodoList {
   done: boolean
 }
 
+export interface Expense {
+  id: string
+  amountCents: number
+  reason: string
+  createdAt: string
+}
+
 export interface Job {
   id: string
   name: string
@@ -33,6 +40,7 @@ export interface Job {
   client: string
   status: JobStatus
   lists: TodoList[]
+  expenses: Expense[]
   createdAt: string
   updatedAt: string
 }

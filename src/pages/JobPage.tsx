@@ -4,9 +4,9 @@ import { ChevronDown, ChevronUp, EllipsisVertical, Plus } from "lucide-react"
 import { ActionSheet } from "@/components/ActionSheet"
 import { CheckToggle } from "@/components/CheckToggle"
 import { ConfirmDialog } from "@/components/ConfirmDialog"
+import { ExpensesCard } from "@/components/ExpensesCard"
 import { NotFound } from "@/components/NotFound"
 import { Page, PageMain, TopBar } from "@/components/Page"
-import { ProgressBar } from "@/components/ProgressBar"
 import { StatusPill } from "@/components/StatusPill"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -111,44 +111,57 @@ function JobDetail({ jobId }: { jobId: string }) {
         }
       />
       <PageMain className="pt-2">
-        <section className="rounded-2xl bg-card p-3 ring-1 ring-foreground/10">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-sm leading-snug">{job.address || "No address yet"}</p>
-              {job.client ? <p className="mt-0.5 text-sm font-medium">{job.client}</p> : null}
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {plural(job.lists.length, "list")} · {plural(progress.open, "open item")}
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col items-end gap-1">
-              <StatusPill status={job.status} />
-              {progress.total > 0 ? (
-                <button
-                  type="button"
-                  aria-pressed={hideDone}
-                  onClick={() => setHideDone((value) => !value)}
-                  className={cn(
-                    "inline-flex h-7 items-center rounded-full px-2.5 text-xs font-semibold",
-                    hideDone ? "bg-ink text-cream" : "bg-secondary text-foreground ring-1 ring-foreground/10",
-                  )}
-                >
-                  {hideDone ? "Done hidden" : "Hide done"}
-                </button>
-              ) : null}
-            </div>
+        <section className="rounded-2xl bg-card px-2.5 py-2 ring-1 ring-foreground/10">
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 truncate text-sm leading-tight font-medium">{job.address || "No address yet"}</p>
+            <StatusPill status={job.status} />
+            {progress.total > 0 || job.lists.length > 0 ? (
+              <button
+                type="button"
+                aria-pressed={hideDone}
+                onClick={() => setHideDone((value) => !value)}
+                className={cn(
+                  "inline-flex h-7 shrink-0 items-center rounded-full px-2.5 text-xs font-semibold",
+                  hideDone ? "bg-ink text-cream" : "bg-secondary text-foreground ring-1 ring-foreground/10",
+                )}
+              >
+                {hideDone ? "Done hidden" : "Hide done"}
+              </button>
+            ) : null}
           </div>
-          <div className="mt-2">
-            <ProgressBar progress={progress} />
-          </div>
+          <p className="mt-0.5 truncate text-xs leading-tight text-muted-foreground">
+            {[job.client, plural(job.lists.length, "list"), plural(progress.open, "open item")].filter(Boolean).join(" · ")}
+          </p>
+          {progress.total > 0 ? (
+            <div className="mt-1.5 flex items-center gap-2 text-[11px] font-semibold tabular-nums">
+              <span className="shrink-0">
+                {progress.done}/{progress.total} done
+              </span>
+              <div
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/10"
+                role="progressbar"
+                aria-valuenow={progress.done}
+                aria-valuemin={0}
+                aria-valuemax={progress.total}
+                aria-label={`${progress.done} of ${progress.total} done`}
+              >
+                <div
+                  className={cn("h-full rounded-full", progress.open === 0 ? "bg-ok" : "bg-safety")}
+                  style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
+                />
+              </div>
+              <span className="shrink-0 text-muted-foreground">{progress.open === 0 ? "All done" : `${progress.open} open`}</span>
+            </div>
+          ) : null}
           {job.lists.length > 0 ? (
-            <div className="mt-2 grid grid-cols-3 gap-2">
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
               {showReorder ? (
                 <button
                   type="button"
                   aria-pressed={reorder}
                   onClick={() => setReorder((value) => !value)}
                   className={cn(
-                    "col-span-1 h-11 rounded-xl px-2 text-sm font-semibold",
+                    "col-span-1 h-9 rounded-xl px-2 text-sm font-semibold",
                     reorder ? "bg-ink text-cream" : "bg-secondary text-foreground",
                   )}
                 >
@@ -160,13 +173,15 @@ function JobDetail({ jobId }: { jobId: string }) {
               <button
                 type="button"
                 onClick={() => openAdd()}
-                className="col-span-2 h-11 rounded-xl bg-ink px-3 text-sm font-semibold text-cream active:bg-ink/90"
+                className="col-span-2 h-9 rounded-xl bg-ink px-3 text-sm font-semibold text-cream active:bg-ink/90"
               >
                 Add item
               </button>
             </div>
           ) : null}
         </section>
+
+        <ExpensesCard job={job} />
 
         {job.lists.length === 0 ? (
           <p className="mt-4 text-center text-sm text-pretty text-muted-foreground">
