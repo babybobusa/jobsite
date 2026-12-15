@@ -1,4 +1,4 @@
-import type { AppData, Expense, Job, JobStatus, Note, Priority, TodoItem, TodoList } from "@/lib/types"
+import type { AppData, Expense, ExpensePayment, Job, JobStatus, Note, Priority, TodoItem, TodoList } from "@/lib/types"
 
 const STATUSES = new Set<JobStatus>(["active", "on_hold", "done"])
 const PRIORITIES = new Set<Priority>(["low", "medium", "high"])
@@ -78,11 +78,26 @@ function normalizeExpense(value: unknown, seen: Set<string>, fallback: string): 
   if (typeof value.amountCents === "number" && Number.isFinite(value.amountCents)) cents = Math.round(value.amountCents)
   else if (typeof value.amount === "number" && Number.isFinite(value.amount)) cents = Math.round(value.amount * 100)
   if (cents === null || cents <= 0) return null
+  const rawPaid =
+    typeof value.paidCents === "number" && Number.isFinite(value.paidCents) ? Math.round(value.paidCents) : 0
+  const payments: ExpensePayment[] = Array.isArray(value.payments)
+    ? value.payments.flatMap((payment) => {
+        if (!isRecord(payment)) return []
+        const paid =
+          typeof payment.amountCents === "number" && Number.isFinite(payment.amountCents)
+            ? Math.round(payment.amountCents)
+            : null
+        if (paid === null || paid <= 0) return []
+        return [{ id: takeId(payment.id, seen), amountCents: paid, createdAt: stamp(payment.createdAt, fallback) }]
+      })
+    : []
   return {
     id: takeId(value.id, seen),
     amountCents: cents,
     reason: text(value.reason),
     createdAt: stamp(value.createdAt, fallback),
+    paidCents: Math.min(cents, Math.max(0, rawPaid)),
+    payments,
   }
 }
 

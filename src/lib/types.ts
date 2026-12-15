@@ -26,11 +26,20 @@ export interface TodoList {
   done: boolean
 }
 
+export interface ExpensePayment {
+  id: string
+  amountCents: number
+  createdAt: string
+}
+
 export interface Expense {
   id: string
   amountCents: number
   reason: string
   createdAt: string
+  /** Amount paid toward this expense, in cents. Never more than amountCents. */
+  paidCents: number
+  payments: ExpensePayment[]
 }
 
 export interface Job {

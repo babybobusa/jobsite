@@ -27,9 +27,9 @@ export function exampleJobs(): Job[] {
       createdAt: older,
       updatedAt: recent,
       expenses: [
-        { id: "example-chen-exp-1", amountCents: 48250, reason: "Cabinet hardware and hinges", createdAt: yesterday },
-        { id: "example-chen-exp-2", amountCents: 12999, reason: "Dumpster rental", createdAt: older },
-        { id: "example-chen-exp-3", amountCents: 6475, reason: "12/2 wire and boxes", createdAt: recent },
+        { id: "example-chen-exp-1", amountCents: 48250, reason: "Cabinet hardware and hinges", createdAt: yesterday, paidCents: 0, payments: [] },
+        { id: "example-chen-exp-2", amountCents: 12999, reason: "Dumpster rental", createdAt: older, paidCents: 0, payments: [] },
+        { id: "example-chen-exp-3", amountCents: 6475, reason: "12/2 wire and boxes", createdAt: recent, paidCents: 0, payments: [] },
       ],
       lists: [
         {

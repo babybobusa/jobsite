@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { missingExamples } from "@/lib/examples"
 import {
   addExpense,
+  applyPayment,
   addItem,
   addJob,
   addList,
@@ -15,6 +16,7 @@ import {
   moveList,
   renameList,
   replaceAll,
+  setExpensePaid,
   setListDone,
   updateExpense,
   updateItem,
@@ -22,6 +24,7 @@ import {
 } from "@/lib/mutate"
 import { DATA_KEY, loadData, saveData } from "@/lib/storage"
 import type { AppData, ItemPatch, JobInput } from "@/lib/types"
+import type { PaymentAllocation } from "@/lib/mutate"
 import { normalizeData } from "@/lib/normalize"
 
 interface StoreValue {
@@ -46,6 +49,8 @@ interface StoreValue {
   addExpense: (jobId: string, amountCents: number, reason: string) => void
   updateExpense: (jobId: string, expenseId: string, amountCents: number, reason: string) => void
   deleteExpense: (jobId: string, expenseId: string) => void
+  setExpensePaid: (jobId: string, expenseId: string, paidCents: number) => void
+  applyPayment: (jobId: string, allocations: PaymentAllocation[]) => void
   addExamples: () => number
 }
 
@@ -107,6 +112,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateExpense: (jobId, expenseId, amountCents, reason) =>
         commit(updateExpense(dataRef.current, jobId, expenseId, amountCents, reason)),
       deleteExpense: (jobId, expenseId) => commit(deleteExpense(dataRef.current, jobId, expenseId)),
+      setExpensePaid: (jobId, expenseId, paidCents) => commit(setExpensePaid(dataRef.current, jobId, expenseId, paidCents)),
+      applyPayment: (jobId, allocations) => commit(applyPayment(dataRef.current, jobId, allocations)),
       addExamples: () => {
         const fresh = missingExamples(dataRef.current.jobs)
         if (fresh.length === 0) return 0

@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog"
 import { Page, PageMain, TopBar } from "@/components/Page"
 import { ProgressBar } from "@/components/ProgressBar"
 import { StatusPill } from "@/components/StatusPill"
-import { expenseTotal, formatMoneyShort, jobCardSummary, plural, statusStripe } from "@/lib/format"
+import { expenseOwed, expensePaid, expenseTotal, formatMoneyShort, jobCardSummary, plural, statusStripe } from "@/lib/format"
 import { jobListProgress, jobProgress } from "@/lib/progress"
 import { loadPrefs, savePrefs, type FilterKey, type Prefs, type SortKey } from "@/lib/storage"
 import type { Job, JobStatus } from "@/lib/types"
@@ -219,6 +219,8 @@ function JobCard({ job }: { job: Job }) {
   const listProgress = jobListProgress(job)
   const summary = jobCardSummary(job)
   const spent = expenseTotal(job)
+  const paidOnJob = expensePaid(job)
+  const owedOnJob = expenseOwed(job)
 
   return (
     <li
@@ -246,8 +248,12 @@ function JobCard({ job }: { job: Job }) {
           <div className="flex items-baseline gap-2">
             <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">{summary}</p>
             {spent > 0 ? (
-              <span className="shrink-0 text-xs font-semibold tabular-nums" aria-label={`Expenses ${formatMoneyShort(spent)}`}>
+              <span
+                className="shrink-0 text-xs font-semibold tabular-nums"
+                aria-label={`Expenses ${formatMoneyShort(spent)}${paidOnJob > 0 ? `, owed ${formatMoneyShort(owedOnJob)}` : ""}`}
+              >
                 {formatMoneyShort(spent)}
+                {paidOnJob > 0 ? <span className="font-medium text-muted-foreground"> · owed {formatMoneyShort(owedOnJob)}</span> : null}
               </span>
             ) : null}
           </div>

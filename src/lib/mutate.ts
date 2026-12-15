@@ -1,4 +1,4 @@
-import type { AppData, Expense, ItemPatch, Job, JobInput, TodoItem, TodoList } from "@/lib/types"
+import type { AppData, Expense, ExpensePayment, ItemPatch, Job, JobInput, TodoItem, TodoList } from "@/lib/types"
 
 function stamp(now?: string): string {
   return now ?? new Date().toISOString()
@@ -282,7 +282,7 @@ export function replaceAll(data: AppData): AppData {
 
 export function addExpense(data: AppData, jobId: string, amountCents: number, reason: string, now = stamp()): AppData {
   if (!Number.isFinite(amountCents) || amountCents <= 0) return data
-  const expense: Expense = { id: crypto.randomUUID(), amountCents: Math.round(amountCents), reason: reason.trim(), createdAt: now }
+  const expense: Expense = { id: crypto.randomUUID(), amountCents: Math.round(amountCents), reason: reason.trim(), createdAt: now, paidCents: 0, payments: [] }
   return withJob(data, jobId, (job) => touch({ ...job, expenses: [...job.expenses, expense] }, now))
 }
 
@@ -300,7 +300,15 @@ export function updateExpense(
       {
         ...job,
         expenses: job.expenses.map((expense) =>
-          expense.id === expenseId ? { ...expense, amountCents: Math.round(amountCents), reason: reason.trim() } : expense,
+          expense.id === expenseId
+              ? {
+                  ...expense,
+                  amountCents: Math.round(amountCents),
+                  reason: reason.trim(),
+                  // A smaller amount can't have more paid on it than it costs.
+                  paidCents: Math.min(expense.paidCents, Math.round(amountCents)),
+                }
+              : expense,
         ),
       },
       now,
@@ -313,4 +321,56 @@ export function deleteExpense(data: AppData, jobId: string, expenseId: string, n
     const expenses = job.expenses.filter((expense) => expense.id !== expenseId)
     return expenses.length === job.expenses.length ? job : touch({ ...job, expenses }, now)
   })
+}
+
+function clampPaid(cents: number, amountCents: number): number {
+  return Math.min(amountCents, Math.max(0, Math.round(cents)))
+}
+
+/** Set how much has been paid on one expense. Raising it records a payment; lowering or clearing it records an adjustment. */
+export function setExpensePaid(data: AppData, jobId: string, expenseId: string, paidCents: number, now = stamp()): AppData {
+  if (!Number.isFinite(paidCents)) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      {
+        ...job,
+        expenses: job.expenses.map((expense) => {
+          if (expense.id !== expenseId) return expense
+          const next = clampPaid(paidCents, expense.amountCents)
+          if (next === expense.paidCents) return expense
+          const entry: ExpensePayment = { id: crypto.randomUUID(), amountCents: next - expense.paidCents, createdAt: now }
+          return { ...expense, paidCents: next, payments: [...expense.payments, entry] }
+        }),
+      },
+      now,
+    ),
+  )
+}
+
+export interface PaymentAllocation {
+  expenseId: string
+  amountCents: number
+}
+
+/** Apply a payment to the given expenses, oldest first, paying each off before moving on. */
+export function applyPayment(data: AppData, jobId: string, allocations: PaymentAllocation[], now = stamp()): AppData {
+  const byId = new Map(allocations.filter((a) => a.amountCents > 0).map((a) => [a.expenseId, a.amountCents]))
+  if (byId.size === 0) return data
+  return withJob(data, jobId, (job) =>
+    touch(
+      {
+        ...job,
+        expenses: job.expenses.map((expense) => {
+          const pay = byId.get(expense.id)
+          if (!pay) return expense
+          const next = clampPaid(expense.paidCents + pay, expense.amountCents)
+          const applied = next - expense.paidCents
+          if (applied <= 0) return expense
+          const entry: ExpensePayment = { id: crypto.randomUUID(), amountCents: applied, createdAt: now }
+          return { ...expense, paidCents: next, payments: [...expense.payments, entry] }
+        }),
+      },
+      now,
+    ),
+  )
 }

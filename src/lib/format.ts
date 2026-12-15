@@ -93,3 +93,21 @@ export function parseMoneyToCents(input: string): number | null {
 export function expenseTotal(job: Job): number {
   return job.expenses.reduce((sum, expense) => sum + expense.amountCents, 0)
 }
+
+/** Like parseMoneyToCents but allows zero (for clearing a paid amount). */
+export function parseMoneyAllowZero(input: string): number | null {
+  const cleaned = input.replace(/[$,\s]/g, "")
+  if (cleaned === "") return 0
+  if (!/^\d*(\.\d{0,2})?$/.test(cleaned)) return null
+  if (cleaned === ".") return null
+  const cents = Math.round(Number.parseFloat(cleaned) * 100)
+  return Number.isFinite(cents) && cents >= 0 ? cents : null
+}
+
+export function expensePaid(job: Job): number {
+  return job.expenses.reduce((sum, expense) => sum + Math.min(expense.paidCents, expense.amountCents), 0)
+}
+
+export function expenseOwed(job: Job): number {
+  return Math.max(0, expenseTotal(job) - expensePaid(job))
+}
